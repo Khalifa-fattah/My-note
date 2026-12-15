@@ -1,0 +1,30 @@
+{
+  "name": "mufakkirati",
+  "version": "1.6.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "android:add": "npx cap add android",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.4.4",
+    "@capacitor/cli": "^7.4.4",
+    "@capacitor/core": "^7.4.4",
+    "tailwindcss": "^3.4.17"
+  },
+  "dependencies": {
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/clipboard": "^7.0.4",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/local-notifications": "^7.0.7",
+    "@capacitor/share": "^7.0.4",
+    "@fontsource-variable/cairo": "^5.3.1",
+    "@fontsource/amiri": "^5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource/tajawal": "^5.3.1",
+    "material-symbols": "^0.51.0"
+  }
+}

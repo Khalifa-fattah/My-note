@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>مفكرتي — ملاحظاتك الشخصية كمحادثة</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="images/app-icon.svg">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#7A1F38">
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased overflow-x-clip selection:bg-light-primary-container selection:text-light-on-primary-container" data-theme="burgundy" data-bubble-style="gradient" data-bubble-radius="soft">
+
+  <!-- Root Layout Grid: Sidebar (320px) + Chat Stream (1fr) -->
+  <div class="min-h-dvh w-full max-w-full overflow-x-clip grid grid-cols-1 lg:grid-cols-[320px_1fr] bg-light-surface dark:bg-dark-surface">
+
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-background/70 dark:bg-dark-background/70 z-30 lg:hidden hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Right Sidebar (RTL Start): Topic Threads -->
+    <aside id="topic-sidebar" class="fixed lg:static inset-y-0 right-0 z-40 w-80 max-w-[85vw] lg:max-w-none lg:w-auto min-h-dvh flex flex-col bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-l border-light-outline-variant/40 dark:border-dark-outline-variant/40 transform translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      
+      <!-- Sidebar Header -->
+      <div class="p-4 border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="images/avatar.svg" alt="الصورة الشخصية" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant/50 dark:border-dark-outline-variant/50 shrink-0">
+          <div class="min-w-0">
+            <h1 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface leading-tight">مفكرتي</h1>
+            <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">ملاحظاتك الشخصية كمحادثة</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="toggleSettingsModal(true)" aria-label="الإعدادات والثيمات" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors" title="الإعدادات والثيمات">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+          </button>
+          <button type="button" onclick="toggleThemeMode()" aria-label="تبديل المظهر" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors" title="الوضع المظلم/الفاتح">
+            <span id="theme-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">dark_mode</span>
+          </button>
+          <button type="button" onclick="toggleSidebar(false)" aria-label="إغلاق القائمة" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sidebar Search & New Topic -->
+      <div class="p-4 flex flex-col gap-3 border-b border-light-outline-variant/20 dark:border-dark-outline-variant/20">
+        <label class="w-full flex flex-col">
+          <span class="sr-only">بحث في المحادثات</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute right-4 text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant pointer-events-none" aria-hidden="true">search</span>
+            <input id="thread-search" type="search" oninput="renderThreads()" placeholder="ابحث في المواضيع أو الملاحظات..." class="w-full rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50 pr-10 pl-4 py-2 text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">
+          </div>
+        </label>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">المواضيع المحفوظة</span>
+          <button type="button" onclick="toggleNewTopicModal(true)" class="inline-flex items-center justify-center gap-1 px-3 py-1 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md transition-opacity hover:opacity-90">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">add</span>
+            <span>موضوع جديد</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Topic Threads List -->
+      <nav aria-label="قائمة مواضيع الملاحظات" class="flex-1 overflow-y-auto p-2 flex flex-col gap-1" id="threads-list">
+        <!-- Populated by JS -->
+      </nav>
+
+      <!-- Sidebar Footer Summary -->
+      <div class="p-4 border-t border-light-outline-variant/30 dark:border-dark-outline-variant/30 flex items-center justify-between text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <div class="flex items-center gap-1">
+          <span class="material-symbols-outlined text-body-md text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">cloud_done</span>
+          <span class="font-label text-label-md">محفوظ محلياً</span>
+        </div>
+        <span id="total-notes-count" class="font-label text-label-sm tabular-nums">12 ملاحظة</span>
+      </div>
+    </aside>
+
+    <!-- Main Conversation Stream -->
+    <main class="min-w-0 min-h-dvh flex flex-col bg-light-surface dark:bg-dark-surface chat-pattern relative">
+
+      <!-- Sticky Chat Header -->
+      <header class="app-sticky-header sticky top-0 z-20 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-initial">
+          <button type="button" onclick="toggleSidebar(true)" aria-label="فتح قائمة المواضيع" class="lg:hidden inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+          <div id="active-thread-icon-wrap" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center shrink-0">
+            <span id="active-thread-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">lightbulb</span>
+          </div>
+          <div class="min-w-0">
+            <h2 id="active-thread-title" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface truncate">أفكار المشاريع</h2>
+            <p id="active-thread-subtitle" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums truncate">5 ملاحظات • آخر تحديث اليوم</p>
+          </div>
+        </div>
+
+        <div class="w-full lg:w-auto flex items-center justify-between lg:justify-end gap-1 sm:gap-1.5 flex-nowrap overflow-x-auto no-scrollbar">
+          <button type="button" id="message-search-toggle" onclick="toggleMessageSearch()" aria-expanded="false" aria-label="عرض بحث الملاحظات" class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 shrink-0 rounded-full text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors" title="البحث">
+            <span class="material-symbols-outlined text-[18px] sm:text-title-md" aria-hidden="true">search</span>
+          </button>
+          <!-- Filter Chips -->
+          <div class="flex items-center gap-0.5 sm:gap-1 flex-nowrap shrink-0" role="group" aria-label="تصفية نوع الملاحظات">
+            <button data-filter="all" aria-pressed="true" type="button" onclick="setFilter('all')" class="filter-chip inline-flex items-center gap-0.5 sm:gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0 bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-[11px] sm:text-label-md transition-colors">
+              <span>الكل</span>
+            </button>
+            <button data-filter="link" aria-pressed="false" type="button" onclick="setFilter('link')" class="filter-chip inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0 bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest font-label text-[11px] sm:text-label-md transition-colors">
+              <span class="material-symbols-outlined text-[13px] sm:text-label-lg" aria-hidden="true">link</span>
+              <span>الروابط</span>
+            </button>
+            <button data-filter="checklist" aria-pressed="false" type="button" onclick="setFilter('checklist')" class="filter-chip inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0 bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest font-label text-[11px] sm:text-label-md transition-colors">
+              <span class="material-symbols-outlined text-[13px] sm:text-label-lg" aria-hidden="true">checklist</span>
+              <span>المهام</span>
+            </button>
+            <button data-filter="file" aria-pressed="false" type="button" onclick="setFilter('file')" class="filter-chip inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0 bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest font-label text-[11px] sm:text-label-md transition-colors">
+              <span class="material-symbols-outlined text-[13px] sm:text-label-lg" aria-hidden="true">attach_file</span>
+              <span>الملفات</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            <button type="button" onclick="exportThreadAsPdf()" aria-label="تصدير المحادثة PDF" class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 shrink-0 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high transition-colors" title="تصدير إلى PDF">
+              <span class="material-symbols-outlined text-[17px] sm:text-title-md" aria-hidden="true">picture_as_pdf</span>
+            </button>
+            <!-- Delete Topic Button -->
+            <button type="button" onclick="deleteCurrentThread()" aria-label="حذف الموضوع الحالي" class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 shrink-0 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-red-500 hover:bg-light-surface-container-high transition-colors" title="حذف هذا الموضوع">
+              <span class="material-symbols-outlined text-[17px] sm:text-title-md" aria-hidden="true">delete_sweep</span>
+            </button>
+          </div>
+        </div>
+
+        <label id="message-search-wrap" class="relative hidden w-full lg:w-56 items-center">
+          <span class="sr-only">بحث داخل الملاحظات</span>
+          <span class="material-symbols-outlined absolute right-3 text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant pointer-events-none" aria-hidden="true">search</span>
+          <input id="message-search" type="search" oninput="onMessageSearchInput()" onkeydown="closeMessageSearchOnEscape(event)" placeholder="بحث في الملاحظات..." class="w-full rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant/50 pr-9 pl-3 py-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary">
+        </label>
+
+        <!-- التنقل بين نتائج البحث داخل الملاحظات -->
+        <div id="search-nav" class="hidden w-full items-center justify-between gap-2">
+          <span id="search-nav-count" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" aria-live="polite"></span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="stepSearchHit(-1)" aria-label="النتيجة السابقة" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"><span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_up</span></button>
+            <button type="button" onclick="stepSearchHit(1)" aria-label="النتيجة التالية" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"><span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span></button>
+          </div>
+        </div>
+
+        <!-- شريط الملاحظات المثبتة -->
+        <div id="pinned-bar" class="hidden w-full items-center gap-2 overflow-x-auto no-scrollbar" aria-label="الملاحظات المثبتة"></div>
+      </header>
+
+      <!-- Scrollable Messages Stream -->
+      <section aria-label="سجل الملاحظات" id="messages-container" class="flex-1 min-w-0 px-3 sm:px-4 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 max-w-4xl w-full mx-auto">
+        <!-- Populated by JS -->
+      </section>
+
+      <!-- Floating Bottom Composer -->
+      <footer class="app-composer-footer sticky bottom-0 z-20 px-3 sm:px-4 lg:px-8 pb-3 sm:pb-4 pt-2 bg-gradient-to-t from-light-surface via-light-surface/95 to-transparent dark:from-dark-surface dark:via-dark-surface/95">
+        <div class="max-w-4xl w-full min-w-0 mx-auto flex flex-col gap-2">
+
+          <!-- Reply preview (يظهر عند السحب على رسالة للرد) -->
+          <div id="reply-bar" class="hidden items-center gap-2 mx-1 rounded-2xl border border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest pl-1 pr-3 py-1.5 shadow-sm">
+            <span class="reply-bar-accent self-stretch w-1 rounded-full shrink-0"></span>
+            <span class="material-symbols-outlined text-title-md text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">reply</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-label text-label-sm text-light-primary dark:text-dark-primary font-bold">رد على ملاحظة</p>
+              <p id="reply-bar-text" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate"></p>
+            </div>
+            <button type="button" onclick="clearReply()" aria-label="إلغاء الرد" class="inline-flex items-center justify-center w-8 h-8 rounded-full shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+            </button>
+          </div>
+
+          <!-- Checklist builder (منشئ المهام) -->
+          <div id="checklist-builder" class="hidden flex-col gap-2 mx-1 rounded-2xl border border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-3 shadow-sm">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-title-md text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">checklist</span>
+              <input id="checklist-title-input" type="text" maxlength="80" autocomplete="off" placeholder="عنوان القائمة (اختياري)" class="flex-1 min-w-0 bg-transparent border-0 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 px-1 py-1 text-body-md font-headline text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">
+              <span id="checklist-draft-count" class="font-label text-label-sm tabular-nums px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant">0</span>
+              <button type="button" onclick="clearChecklistDraft(true)" aria-label="تفريغ القائمة" class="inline-flex items-center justify-center w-8 h-8 rounded-full shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete_sweep</span>
+              </button>
+            </div>
+            <ol id="checklist-draft-list" class="flex flex-col gap-1 max-h-44 overflow-y-auto"></ol>
+            <p id="checklist-draft-hint" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">اكتب مهمة ثم اضغط Enter أو زر «+» لإضافتها. يمكنك لصق عدة أسطر دفعة واحدة، وكل سطر يصبح مهمة.</p>
+          </div>
+
+          <!-- Mode Selector Pills -->
+          <div class="flex items-center gap-1.5 px-0.5 flex-nowrap overflow-x-auto no-scrollbar">
+            <button id="mode-text" type="button" onclick="setComposerMode('text')" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0 bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md transition-colors">
+              <span class="mode-pill-icon material-symbols-outlined text-[15px] sm:text-label-lg text-current" aria-hidden="true">chat_bubble</span>
+              <span>ملاحظة</span>
+            </button>
+            <button id="mode-checklist" type="button" onclick="setComposerMode('checklist')" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0 bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md transition-colors">
+              <span class="mode-pill-icon material-symbols-outlined text-[15px] sm:text-label-lg text-light-primary dark:text-dark-primary" aria-hidden="true">check_box</span>
+              <span>مهام</span>
+            </button>
+            <button id="mode-link" type="button" onclick="setComposerMode('link')" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0 bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md transition-colors">
+              <span class="mode-pill-icon material-symbols-outlined text-[15px] sm:text-label-lg text-light-primary dark:text-dark-primary" aria-hidden="true">add_link</span>
+              <span>رابط</span>
+            </button>
+            <button id="mode-file" type="button" onclick="setComposerMode('file')" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0 bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md transition-colors">
+              <span class="mode-pill-icon material-symbols-outlined text-[15px] sm:text-label-lg text-light-primary dark:text-dark-primary" aria-hidden="true">attach_file</span>
+              <span>ملف</span>
+            </button>
+            <span class="w-px h-5 bg-light-outline-variant/60 dark:bg-dark-outline-variant/60 shrink-0" aria-hidden="true"></span>
+            <button id="mode-tools" type="button" onclick="openToolsSheet()" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full whitespace-nowrap shrink-0 bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-[15px] sm:text-label-lg text-light-primary dark:text-dark-primary" aria-hidden="true">apps</span>
+              <span>أدوات</span>
+            </button>
+          </div>
+
+          <div id="attachment-preview" class="hidden items-center gap-2 mx-1 mb-1 w-fit max-w-[calc(100%-8px)] rounded-xl border border-light-outline-variant/40 dark:border-dark-outline-variant/40 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-1.5 pr-2 shadow-sm">
+            <div id="attachment-preview-media" class="w-12 h-12 rounded-lg overflow-hidden flex items-center justify-center bg-light-surface-container dark:bg-dark-surface-container shrink-0"></div>
+            <div class="min-w-0 max-w-48">
+              <p id="attachment-preview-name" class="font-label text-label-sm truncate text-light-on-surface dark:text-dark-on-surface"></p>
+              <p id="attachment-preview-status" class="font-label text-label-sm text-light-primary dark:text-dark-primary">جاهز للإرسال</p>
+            </div>
+            <button type="button" onclick="clearPendingAttachment()" aria-label="إزالة الملف" class="inline-flex items-center justify-center w-8 h-8 rounded-full shrink-0 text-light-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high">
+              <span class="material-symbols-outlined text-title-md">close</span>
+            </button>
+          </div>
+
+          <!-- Composer Bar -->
+          <form onsubmit="handleSendNote(event)" class="w-full min-w-0 flex items-center gap-2 bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 rounded-3xl p-1 pr-3 sm:pr-4">
+            <label id="file-upload-control" class="hidden w-10 h-10 items-center justify-center rounded-full hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high shrink-0 cursor-pointer" title="اختيار صورة أو فيديو أو PDF">
+              <span class="material-symbols-outlined text-title-lg text-light-primary dark:text-dark-primary" aria-hidden="true">attach_file</span>
+              <input id="file-upload-input" type="file" accept="image/*,video/*,.pdf,application/pdf" onchange="handleAttachment(event)" class="hidden">
+            </label>
+            <span id="composer-leading-icon" class="material-symbols-outlined text-title-lg text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">edit_note</span>
+            <button type="button" id="checklist-add-btn" onclick="addDraftFromInput()" aria-label="إضافة المهمة إلى القائمة" class="hidden w-10 h-10 -mr-2 items-center justify-center rounded-full shrink-0 text-light-primary dark:text-dark-primary bg-light-surface-container-high dark:bg-dark-surface-container-high">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add_task</span>
+            </button>
+            <button type="button" id="voice-record-button" aria-label="تسجيل صوتي (اضغط مطولاً)" class="inline-flex -mr-2 items-center justify-center w-10 h-10 rounded-full text-light-primary dark:text-dark-primary shrink-0 select-none">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">mic</span>
+            </button>
+            <textarea id="note-input" rows="1" autocomplete="off" oninput="onComposerInput(event)" onkeydown="onComposerKeydown(event)" placeholder="اكتب ملاحظتك هنا، أو الصق رابطاً لحفظه..." class="flex-1 min-w-0 w-full max-h-[min(10rem,35dvh)] resize-none bg-transparent border-none text-body-md sm:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 dark:placeholder:text-dark-on-surface-variant/70 focus:outline-none focus:ring-0 py-2 leading-relaxed"></textarea>
+            <button type="submit" id="send-button" aria-label="إرسال الملاحظة" class="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container transition-transform hover:scale-105 shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">send</span>
+            </button>
+          </form>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- New Topic Modal -->
+  <div id="new-topic-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-background/80 dark:bg-dark-background/80 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="w-full max-w-md rounded-2xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col gap-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">إنشاء موضوع جديد</h3>
+        <button type="button" onclick="toggleNewTopicModal(false)" aria-label="إغلاق" class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form onsubmit="createNewTopic(event)" class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">اسم الموضوع</span>
+          <input id="new-topic-name" type="text" required placeholder="مثال: وصفات طبخ، أفكار تطبيقات..." class="w-full rounded-xl bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant px-4 py-2.5 text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">
+        </label>
+        <div class="flex items-center justify-end gap-2 mt-2">
+          <button type="button" onclick="toggleNewTopicModal(false)" class="px-4 py-2 rounded-full text-label-lg font-label text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg hover:opacity-90">إنشاء الموضوع</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== Settings page (صفحة كاملة بتبويبات) ===== -->
+  <div id="settings-modal" class="settings-page fixed inset-0 z-[52] hidden flex-col bg-light-surface dark:bg-dark-surface" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <header class="settings-header shrink-0 flex items-center gap-2 px-3 py-2.5 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95">
+      <button type="button" onclick="toggleSettingsModal(false)" aria-label="رجوع" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+      </button>
+      <h3 id="settings-title" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">الإعدادات</h3>
+    </header>
+
+    <nav class="settings-tabs shrink-0 flex gap-1 px-3 py-2 overflow-x-auto no-scrollbar border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30" role="tablist" aria-label="أقسام الإعدادات">
+      <button type="button" role="tab" data-settings-tab="appearance" onclick="setSettingsTab('appearance')" class="settings-tab"><span class="material-symbols-outlined" aria-hidden="true">palette</span><span>المظهر</span></button>
+      <button type="button" role="tab" data-settings-tab="sync" onclick="setSettingsTab('sync')" class="settings-tab"><span class="material-symbols-outlined" aria-hidden="true">cloud_sync</span><span>المزامنة</span></button>
+      <button type="button" role="tab" data-settings-tab="data" onclick="setSettingsTab('data')" class="settings-tab"><span class="material-symbols-outlined" aria-hidden="true">database</span><span>البيانات</span></button>
+      <button type="button" role="tab" data-settings-tab="about" onclick="setSettingsTab('about')" class="settings-tab"><span class="material-symbols-outlined" aria-hidden="true">info</span><span>حول</span></button>
+    </nav>
+
+    <div class="flex-1 overflow-y-auto overscroll-contain">
+      <div class="max-w-2xl mx-auto w-full px-4 py-4 pb-10 flex flex-col gap-4">
+
+        <!-- المظهر -->
+        <section data-settings-panel="appearance" class="flex flex-col gap-4">
+          <div class="settings-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">visibility</span><h4>معاينة مباشرة</h4></div>
+            <div id="settings-preview" class="chat-pattern rounded-2xl p-3 flex flex-col gap-2 border border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+              <div class="bubble preview-bubble"><p class="bubble-text">هكذا ستبدو ملاحظاتك داخل المحادثة ✨</p><div class="bubble-meta-row"><span class="bubble-meta">8:30 ص</span><span class="material-symbols-outlined bubble-meta text-label-md" aria-hidden="true">done_all</span></div></div>
+              <div class="bubble preview-bubble"><p class="bubble-text font-bold">قائمة مهام</p><div class="preview-task"><span class="task-check is-done"><span class="material-symbols-outlined" aria-hidden="true">check</span></span><span class="line-through opacity-70">كتابة الملاحظات</span></div><div class="preview-task"><span class="task-check"></span><span>مراجعة التذكيرات</span></div></div>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="settings-row-icon material-symbols-outlined" aria-hidden="true">contrast</span>
+                <div class="min-w-0"><p class="settings-row-title">الوضع الداكن</p><p class="settings-row-sub">تبديل بين المظهر الفاتح والداكن</p></div>
+              </div>
+              <button type="button" id="dark-mode-switch" role="switch" aria-checked="false" aria-label="الوضع الداكن" onclick="toggleThemeMode()" class="settings-switch"><span class="settings-switch-knob"></span></button>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">format_color_fill</span><h4>لون التطبيق</h4></div>
+            <div id="theme-options-container" class="flex flex-wrap gap-3"></div>
+            <p id="theme-name-label" class="settings-hint"></p>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">text_fields</span><h4>الخط والحجم</h4></div>
+            <div id="font-options-container" class="flex flex-col gap-2"></div>
+            <p class="settings-label mt-2">حجم الخط</p>
+            <div id="fontsize-options-container" class="segmented"></div>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">chat_bubble</span><h4>تصميم الفقاعات</h4></div>
+            <div id="bubble-style-container" class="grid grid-cols-2 gap-2.5"></div>
+            <p class="settings-label mt-2">استدارة الزوايا</p>
+            <div id="bubble-radius-container" class="segmented"></div>
+          </div>
+        </section>
+
+        <!-- المزامنة -->
+        <section data-settings-panel="sync" class="hidden flex-col gap-4">
+          <div class="settings-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">cloud_sync</span><h4>المزامنة عبر GitHub Gist</h4></div>
+            <p class="settings-hint">تُزامَن النصوص والمهام والروابط والتعليقات والتذكيرات والتثبيت فقط، بدون الصور والفيديوهات والملفات. التعليمات في ملف SYNC_SETUP.md.</p>
+            <div class="flex items-center gap-2 rounded-xl bg-light-surface-container-high dark:bg-dark-surface-container-high px-3 py-2">
+              <span class="material-symbols-outlined text-light-primary dark:text-dark-primary" aria-hidden="true">account_circle</span>
+              <p id="sync-status" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">غير مرتبط</p>
+            </div>
+            <div id="sync-connect-group" class="flex flex-col gap-2.5">
+              <label class="flex flex-col gap-1">
+                <span class="settings-label">رمز GitHub (Classic) بصلاحية gist فقط</span>
+                <input id="sync-token" type="password" dir="ltr" autocomplete="off" placeholder="ghp_..." class="settings-input">
+              </label>
+              <p class="settings-hint">يُحفظ الرمز على هذا الجهاز فقط داخل التطبيق، وهذا ليس تخزينًا آمنًا تمامًا؛ أي شخص يصل إلى جهازك قد يصل إليه. أنشئ رمزًا مخصصًا بصلاحية gist فقط وألغِه من GitHub متى شئت.</p>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="saveSyncToken()" class="btn-primary">حفظ وربط</button>
+              </div>
+            </div>
+            <div id="sync-connected-group" class="hidden items-center gap-2 flex-wrap">
+              <button type="button" onclick="syncNow(true)" class="btn-tonal"><span class="material-symbols-outlined text-title-md" aria-hidden="true">sync</span>مزامنة الآن</button>
+              <button type="button" onclick="disconnectSync()" class="btn-danger-text">فصل</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- البيانات -->
+        <section data-settings-panel="data" class="hidden flex-col gap-4">
+          <div class="settings-card" id="reminders-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">alarm</span><h4>التذكيرات</h4></div>
+            <p class="settings-hint">لكي تصل التذكيرات في وقتها بالضبط يحتاج أندرويد إلى صلاحية «المنبهات والتذكيرات». بدونها قد تتأخر الإشعارات عدة دقائق.</p>
+            <div class="settings-row">
+              <div class="min-w-0">
+                <p class="settings-row-title">المنبهات الدقيقة</p>
+                <p id="exact-alarm-status" class="settings-row-sub">جارٍ التحقق...</p>
+              </div>
+              <button type="button" id="exact-alarm-btn" onclick="openExactAlarmSettings()" class="btn-tonal hidden">فتح الإعدادات</button>
+            </div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">link</span><h4>معاينة الروابط</h4></div>
+            <div class="settings-row">
+              <div class="min-w-0">
+                <p class="settings-row-title">معاينة الروابط</p>
+                <p class="settings-row-sub">تجلب العنوان والصورة من خدمة Microlink.io المجانية. عند الإيقاف لا تُرسل أي طلبات ولا تظهر المعاينات.</p>
+              </div>
+              <button type="button" id="link-preview-switch" role="switch" aria-checked="true" aria-label="معاينة الروابط" onclick="toggleLinkPreviews()" class="settings-switch"><span class="settings-switch-knob"></span></button>
+            </div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">monitoring</span><h4>ملخص</h4></div>
+            <div id="settings-stats" class="grid grid-cols-3 gap-2"></div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">backup</span><h4>النسخ الاحتياطي</h4></div>
+            <p class="settings-hint">صدّر ملاحظاتك كملف JSON واحتفظ به، أو استورد نسخة سابقة لاستعادتها.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="exportNotes()" class="btn-tonal"><span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>تصدير الملاحظات</button>
+              <label class="btn-tonal cursor-pointer"><span class="material-symbols-outlined text-title-md" aria-hidden="true">upload</span>استيراد ملاحظات<input type="file" accept=".json,application/json" onchange="importNotes(event)" class="hidden"></label>
+            </div>
+          </div>
+          <div class="settings-card settings-card-danger">
+            <div class="settings-card-head"><span class="material-symbols-outlined text-red-500" aria-hidden="true">warning</span><h4 class="text-red-500">منطقة الخطر</h4></div>
+            <p class="settings-hint">حذف كل المواضيع والملاحظات نهائياً من هذا الجهاز.</p>
+            <button type="button" onclick="clearAllData()" class="self-start inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/10 text-red-500 font-label text-label-md hover:bg-red-500/20 transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">restart_alt</span>إعادة ضبط المصنع
+            </button>
+          </div>
+        </section>
+
+        <!-- حول -->
+        <section data-settings-panel="about" class="hidden flex-col gap-4">
+          <div class="settings-card items-center text-center">
+            <img src="images/app-icon.svg" alt="" class="w-16 h-16 rounded-2xl">
+            <h4 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">مفكرتي</h4>
+            <p class="settings-hint">ملاحظاتك الشخصية كمحادثة • الإصدار 1.5.0</p>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-head"><span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span><h4>نصائح سريعة</h4></div>
+            <ul class="settings-tips">
+              <li><span class="material-symbols-outlined" aria-hidden="true">swipe</span>اسحب أي ملاحظة يميناً أو يساراً للرد عليها.</li>
+              <li><span class="material-symbols-outlined" aria-hidden="true">touch_app</span>اضغط مطولاً على الملاحظة لفتح قائمة الأدوات.</li>
+              <li><span class="material-symbols-outlined" aria-hidden="true">forum</span>اضغط على الملاحظة لفتح صفحتها وكتابة التعليقات.</li>
+              <li><span class="material-symbols-outlined" aria-hidden="true">apps</span>زر «أدوات» في الأسفل يضم الحاسبة وحفظ التاريخ.</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom App Dialog -->
+  <div id="app-dialog" class="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-light-background/80 dark:bg-dark-background/80 hidden" role="dialog" aria-modal="true" aria-labelledby="app-dialog-title">
+    <div id="app-dialog-panel" class="w-full max-w-sm rounded-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant/50 dark:border-dark-outline-variant/50 p-5 shadow-2xl">
+      <h3 id="app-dialog-title" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface"></h3>
+      <p id="app-dialog-message" class="mt-2 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+      <textarea id="app-dialog-input" rows="4" class="hidden mt-4 w-full min-h-24 resize-y rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant px-4 py-2.5 text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"></textarea>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button type="button" id="app-dialog-cancel" class="px-4 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-md">إلغاء</button>
+        <button type="button" id="app-dialog-confirm" class="px-5 py-2 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md">متابعة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="app-toast" class="fixed bottom-24 left-1/2 z-[80] hidden -translate-x-1/2 rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface px-4 py-2.5 text-light-inverse-on-surface dark:text-dark-inverse-on-surface shadow-xl font-label text-label-md text-center max-w-[90vw]" role="status" aria-live="polite"></div>
+
+  <!-- Note Options Modal -->
+  <div id="note-menu-modal" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-4 bg-light-background/80 dark:bg-dark-background/80 hidden" role="dialog" aria-modal="true" aria-label="خيارات الملاحظة" onclick="if (Date.now() - noteMenuOpenedAt > 450) closeNoteMenu()">
+    <div class="w-full max-w-sm rounded-2xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex flex-col gap-0.5 shadow-2xl max-h-[88dvh] overflow-y-auto" onclick="event.stopPropagation()">
+      <button type="button" onclick="menuReplyNote()" class="menu-item"><span class="material-symbols-outlined">reply</span><span>رد</span></button>
+      <button type="button" id="note-menu-comments" onclick="menuCommentsNote()" class="menu-item"><span class="material-symbols-outlined">forum</span><span>التعليقات</span></button>
+      <button type="button" onclick="menuEditNote()" class="menu-item"><span class="material-symbols-outlined">edit</span><span id="note-menu-edit-label">تعديل الملاحظة</span></button>
+      <button type="button" onclick="menuCopyNote()" class="menu-item"><span class="material-symbols-outlined">content_copy</span><span>نسخ الملاحظة</span></button>
+      <button type="button" onclick="menuReminderNote()" class="menu-item"><span class="material-symbols-outlined">notifications_active</span><span id="note-menu-reminder-label">تشغيل تذكير</span></button>
+      <button type="button" onclick="menuShareNote()" class="menu-item"><span class="material-symbols-outlined">share</span><span>مشاركة الملاحظة</span></button>
+      <button type="button" onclick="menuPinNote()" class="menu-item"><span class="material-symbols-outlined">push_pin</span><span id="note-menu-pin-label">تثبيت الملاحظة</span></button>
+      <button type="button" onclick="menuMultiSelect()" class="menu-item"><span class="material-symbols-outlined">checklist</span><span>الاختيار المتعدد</span></button>
+      <button type="button" onclick="menuDeleteNote()" class="menu-item menu-item-danger"><span class="material-symbols-outlined">delete</span><span>حذف الملاحظة</span></button>
+    </div>
+  </div>
+
+  <!-- Thread Options Modal -->
+  <div id="thread-menu-modal" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-4 bg-light-background/80 dark:bg-dark-background/80 hidden" role="dialog" aria-modal="true" aria-labelledby="thread-menu-title" onclick="if (!this.classList.contains('menu-guard')) closeThreadMenu()">
+    <div class="w-full max-w-sm rounded-2xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex flex-col gap-0.5 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="px-2 pb-2 mb-1 border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+        <h3 id="thread-menu-title" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface truncate"></h3>
+      </div>
+      <button type="button" onclick="menuRenameThread()" class="menu-item"><span class="material-symbols-outlined">edit</span><span>إعادة تسمية المحادثة</span></button>
+      <button type="button" onclick="menuPinThread()" class="menu-item"><span class="material-symbols-outlined">push_pin</span><span id="menu-pin-label">تثبيت المحادثة</span></button>
+      <button type="button" onclick="menuShareThread()" class="menu-item"><span class="material-symbols-outlined">ios_share</span><span>مشاركة المحادثة كنص</span></button>
+      <button type="button" onclick="menuDeleteThread()" class="menu-item menu-item-danger"><span class="material-symbols-outlined">delete</span><span>حذف المحادثة</span></button>
+    </div>
+  </div>
+
+  <!-- Fullscreen Image Viewer Modal -->
+  <div id="image-viewer-modal" class="fixed inset-0 z-[90] flex items-center justify-center bg-black/95 hidden" role="dialog" aria-modal="true" onclick="closeImageViewer()">
+    <div class="relative max-w-[95vw] max-h-[95vh] flex flex-col items-center justify-center p-2" onclick="event.stopPropagation()">
+      <button type="button" onclick="closeImageViewer()" aria-label="إغلاق" class="absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/25 transition-colors">
+        <span class="material-symbols-outlined text-title-lg">close</span>
+      </button>
+      <img id="image-viewer-img" src="" alt="عرض الصورة" class="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl">
+      <p id="image-viewer-caption" class="mt-3 text-white/90 font-body text-body-md text-center max-w-xl"></p>
+    </div>
+  </div>
+
+  <!-- Video Player Modal -->
+  <div id="video-player-modal" class="fixed inset-0 z-[90] flex items-center justify-center bg-black/95 hidden" role="dialog" aria-modal="true" aria-label="مشغل الفيديو" onclick="closeVideoPlayer()">
+    <div id="video-player-shell" class="vp-shell" onclick="event.stopPropagation()">
+      <div class="vp-top">
+        <h3 id="video-player-title" class="font-headline text-title-md truncate">مشغل الفيديو</h3>
+        <button type="button" onclick="closeVideoPlayer()" aria-label="إغلاق" class="vp-icon-btn"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="vp-stage" onclick="toggleVideoPlay()">
+        <video id="video-player-el" playsinline preload="metadata"></video>
+        <span id="vp-center" class="vp-center" aria-hidden="true"><span class="material-symbols-outlined">play_arrow</span></span>
+      </div>
+      <div class="vp-controls">
+        <div id="vp-track" class="vp-track" dir="ltr" role="slider" aria-label="موضع التشغيل" onclick="seekVideo(event)"><span id="vp-fill" class="vp-fill"></span></div>
+        <div class="vp-row" dir="ltr">
+          <span id="vp-time" class="vp-time tabular-nums">0:00 / 0:00</span>
+          <div class="vp-buttons">
+            <button type="button" onclick="skipVideo(-10)" class="vp-icon-btn" aria-label="رجوع 10 ثوان"><span class="material-symbols-outlined">replay_10</span></button>
+            <button type="button" onclick="toggleVideoPlay()" class="vp-icon-btn vp-play" aria-label="تشغيل أو إيقاف"><span id="vp-play-icon" class="material-symbols-outlined">play_arrow</span></button>
+            <button type="button" onclick="skipVideo(10)" class="vp-icon-btn" aria-label="تقديم 10 ثوان"><span class="material-symbols-outlined">forward_10</span></button>
+          </div>
+          <button type="button" onclick="videoFullscreen()" class="vp-icon-btn" aria-label="ملء الشاشة"><span class="material-symbols-outlined">fullscreen</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-select toolbar -->
+  <div id="multi-select-toolbar" class="fixed bottom-4 left-1/2 z-[65] hidden -translate-x-1/2 items-center gap-1.5 rounded-2xl border border-light-outline-variant/40 dark:border-dark-outline-variant/40 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-3 py-2 shadow-2xl">
+    <button type="button" onclick="cancelMultiSelect()" aria-label="إلغاء التحديد" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    <span id="multi-select-count" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface min-w-[4.5rem] text-center">0 محدد</span>
+    <button type="button" onclick="copySelectedNotes()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-light-primary dark:text-dark-primary" aria-label="نسخ المحدد"><span class="material-symbols-outlined">content_copy</span></button>
+    <button type="button" onclick="shareSelectedNotes()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-light-primary dark:text-dark-primary" aria-label="مشاركة المحدد"><span class="material-symbols-outlined">share</span></button>
+    <button type="button" onclick="pinSelectedNotes()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-light-primary dark:text-dark-primary" aria-label="تثبيت المحدد"><span class="material-symbols-outlined">push_pin</span></button>
+    <button type="button" onclick="deleteSelectedNotes()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-red-500" aria-label="حذف المحدد"><span class="material-symbols-outlined">delete</span></button>
+  </div>
+
+  <!-- Note detail page (التعليقات) -->
+  <div id="note-detail-modal" class="fixed inset-0 z-[55] hidden flex-col bg-light-surface dark:bg-dark-surface" role="dialog" aria-modal="true" aria-label="تفاصيل الملاحظة">
+    <div class="settings-header shrink-0 flex items-center justify-between gap-3 px-3 py-2.5 border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-lowest/95">
+      <button type="button" onclick="closeNoteDetail()" aria-label="رجوع" class="w-10 h-10 rounded-full inline-flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high">
+        <span class="material-symbols-outlined">arrow_forward</span>
+      </button>
+      <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">الملاحظة والتعليقات</h2>
+      <button type="button" onclick="openActiveNoteMenu()" class="w-10 h-10 rounded-full inline-flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high" aria-label="خيارات الملاحظة">
+        <span class="material-symbols-outlined">more_vert</span>
+      </button>
+    </div>
+    <div id="note-detail-scroll" class="flex-1 overflow-y-auto overscroll-contain">
+      <div class="max-w-3xl mx-auto w-full px-4 py-5 flex flex-col gap-5">
+        <article id="note-detail-content" class="note-detail-card rounded-2xl border border-light-outline-variant/40 dark:border-dark-outline-variant/40 bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 shadow-sm"></article>
+        <section>
+          <div class="flex items-center gap-2 mb-3">
+            <span class="material-symbols-outlined text-light-primary dark:text-dark-primary" aria-hidden="true">forum</span>
+            <h3 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">التعليقات</h3>
+            <span id="note-comments-count" class="font-label text-label-sm tabular-nums px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant">0</span>
+          </div>
+          <div id="note-comments-list" class="flex flex-col gap-2"></div>
+        </section>
+      </div>
+    </div>
+    <form onsubmit="addNoteComment(event)" class="detail-composer shrink-0 border-t border-light-outline-variant/30 dark:border-dark-outline-variant/30 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-lowest/95 px-3 py-2.5">
+      <div class="max-w-3xl mx-auto w-full flex items-end gap-2">
+        <textarea id="note-comment-input" rows="1" oninput="autoGrowElement(this, 120)" placeholder="اكتب تعليقاً..." class="flex-1 resize-none max-h-32 rounded-2xl border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container dark:bg-dark-surface-container px-4 py-2.5 text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary"></textarea>
+        <button type="submit" aria-label="إرسال التعليق" class="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">
+          <span class="material-symbols-outlined">send</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tools sheet (أدوات) -->
+  <div id="tools-modal" class="fixed inset-0 z-[62] hidden items-end sm:items-center justify-center p-4 bg-light-background/80 dark:bg-dark-background/80" role="dialog" aria-modal="true" aria-label="الأدوات" onclick="closeToolsSheet()">
+    <div class="w-full max-w-sm rounded-2xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex flex-col gap-0.5 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="px-2 pb-2 mb-1 border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30"><h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">أدوات</h3></div>
+      <button type="button" onclick="openDateNote()" class="menu-item"><span class="material-symbols-outlined">event</span><span class="flex-1 text-right">حفظ تاريخ ووقت كملاحظة</span></button>
+      <button type="button" onclick="openCalculator()" class="menu-item"><span class="material-symbols-outlined">calculate</span><span class="flex-1 text-right">حاسبة (الناتج يُحفظ كملاحظة)</span></button>
+      <button type="button" onclick="toolShareThread()" class="menu-item"><span class="material-symbols-outlined">ios_share</span><span class="flex-1 text-right">مشاركة هذه المحادثة كنص</span></button>
+    </div>
+  </div>
+
+  <!-- File plus menu (من زر + في الملفات) -->
+  <div id="file-plus-modal" class="fixed inset-0 z-[62] hidden items-end sm:items-center justify-center p-4 bg-light-background/80 dark:bg-dark-background/80" role="dialog" aria-modal="true" aria-label="إضافة للملف" onclick="closeFilePlusMenu()">
+    <div class="w-full max-w-sm rounded-2xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex flex-col gap-0.5 shadow-2xl" onclick="event.stopPropagation()">
+      <button type="button" onclick="openDateForFile()" class="menu-item"><span class="material-symbols-outlined">calendar_month</span><span>حفظ بتاريخ معين</span></button>
+      <button type="button" onclick="openCalculatorFromFile()" class="menu-item"><span class="material-symbols-outlined">calculate</span><span>حاسبة</span></button>
+    </div>
+  </div>
+
+  <!-- Calculator -->
+  <div id="calculator-modal" class="fixed inset-0 z-[70] hidden items-end sm:items-center justify-center p-3 bg-light-background/80 dark:bg-dark-background/80" role="dialog" aria-modal="true" aria-label="الحاسبة" onclick="closeCalculator()">
+    <div class="w-full max-w-sm rounded-3xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-4 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">الحاسبة</h3>
+        <button type="button" onclick="closeCalculator()" aria-label="إغلاق" class="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="calc-display" dir="ltr">
+        <input id="calculator-expression" dir="ltr" inputmode="none" autocomplete="off" aria-label="العملية الحسابية" placeholder="0" class="calc-expression">
+        <p id="calculator-result" class="calc-result">0</p>
+      </div>
+      <div class="calc-keys" dir="ltr">
+        <button type="button" class="calc-key calc-key-fn" onclick="calcPress('C')">C</button>
+        <button type="button" class="calc-key calc-key-fn" onclick="calcPress('(')">(</button>
+        <button type="button" class="calc-key calc-key-fn" onclick="calcPress(')')">)</button>
+        <button type="button" class="calc-key calc-key-op" onclick="calcPress('÷')">÷</button>
+        <button type="button" class="calc-key" onclick="calcPress('7')">7</button>
+        <button type="button" class="calc-key" onclick="calcPress('8')">8</button>
+        <button type="button" class="calc-key" onclick="calcPress('9')">9</button>
+        <button type="button" class="calc-key calc-key-op" onclick="calcPress('×')">×</button>
+        <button type="button" class="calc-key" onclick="calcPress('4')">4</button>
+        <button type="button" class="calc-key" onclick="calcPress('5')">5</button>
+        <button type="button" class="calc-key" onclick="calcPress('6')">6</button>
+        <button type="button" class="calc-key calc-key-op" onclick="calcPress('−')">−</button>
+        <button type="button" class="calc-key" onclick="calcPress('1')">1</button>
+        <button type="button" class="calc-key" onclick="calcPress('2')">2</button>
+        <button type="button" class="calc-key" onclick="calcPress('3')">3</button>
+        <button type="button" class="calc-key calc-key-op" onclick="calcPress('+')">+</button>
+        <button type="button" class="calc-key" onclick="calcPress('0')">0</button>
+        <button type="button" class="calc-key" onclick="calcPress('.')">.</button>
+        <button type="button" class="calc-key calc-key-fn" onclick="calcPress('⌫')" aria-label="مسح حرف"><span class="material-symbols-outlined">backspace</span></button>
+        <button type="button" class="calc-key calc-key-eq" onclick="calcPress('=')">=</button>
+      </div>
+      <button type="button" onclick="saveCalculatorResult()" class="mt-3 w-full py-3 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg inline-flex items-center justify-center gap-2">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">note_add</span>حفظ النتيجة كملاحظة
+      </button>
+    </div>
+  </div>
+
+  <!-- Date modal (حفظ تاريخ كملاحظة / ضبط تذكير) -->
+  <div id="date-picker-modal" class="fixed inset-0 z-[70] hidden items-end sm:items-center justify-center p-3 bg-light-background/80 dark:bg-dark-background/80" role="dialog" aria-modal="true" aria-label="اختيار التاريخ والوقت" onclick="closeDatePicker()">
+    <div class="w-full max-w-sm rounded-3xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-4 shadow-2xl flex flex-col gap-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 id="date-picker-title" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">اختر التاريخ والوقت</h3>
+        <button type="button" onclick="closeDatePicker()" aria-label="إغلاق" class="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <label id="date-picker-label-wrap" class="flex flex-col gap-1">
+        <span class="settings-label">عنوان (اختياري)</span>
+        <input id="date-picker-label" type="text" maxlength="80" placeholder="مثال: موعد الطبيب، تسليم المشروع" class="settings-input">
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="settings-label">التاريخ والوقت</span>
+        <input id="date-picker-value" type="datetime-local" class="settings-input">
+      </label>
+      <div class="flex items-center gap-2 flex-wrap" id="date-picker-quick">
+        <button type="button" onclick="dateQuick(0)" class="chip-btn">الآن</button>
+        <button type="button" onclick="dateQuick(1)" class="chip-btn">بعد ساعة</button>
+        <button type="button" onclick="dateQuick(2)" class="chip-btn">غداً صباحاً</button>
+      </div>
+      <label id="date-picker-remind-wrap" class="flex items-center gap-2 cursor-pointer select-none">
+        <input id="date-picker-remind" type="checkbox" class="w-4 h-4 rounded-sm">
+        <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">ذكّرني عند هذا الموعد</span>
+      </label>
+      <button type="button" onclick="confirmDatePicker()" class="w-full py-3 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg">تأكيد</button>
+    </div>
+  </div>
+
+  <script src="js/themes.js"></script>
+  <script src="js/platform.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/tools.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/sync.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

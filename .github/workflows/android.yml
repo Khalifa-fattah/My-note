@@ -1,0 +1,66 @@
+name: بناء تطبيق مفكرتي Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: جلب المصدر
+        uses: actions/checkout@v4
+
+      - name: إعداد Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: تثبيت التبعيات
+        run: npm ci
+
+      - name: إعداد Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: بناء ملفات الويب
+        run: npm run build
+
+      - name: مزامنة مشروع Android
+        run: npx cap sync android
+
+      - name: استعادة مفتاح التوقيع التجريبي
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: mufakkirati-debug-keystore-v1
+
+      - name: تهيئة مفتاح التوقيع التجريبي
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          elif [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: منح صلاحية gradlew
+        run: chmod +x android/gradlew
+
+      - name: بناء APK تجريبي
+        working-directory: android
+        run: ./gradlew assembleDebug -PversionCode=$(( ${{ github.run_number }} + 1 )) -PversionName=1.6
+
+      - name: رفع APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mufakkirati-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

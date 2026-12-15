@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 315" width="600" height="315">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#281D1E"/>
+      <stop offset="100%" stop-color="#1B1112"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="315" fill="url(#bgGrad)"/>
+  <circle cx="300" cy="120" r="40" fill="#E6687E" opacity="0.2"/>
+  <path d="M280 110 L310 110 M295 95 L325 125 M300 140 L270 110" stroke="#FFB2BB" stroke-width="4" stroke-linecap="round"/>
+  <text x="300" y="200" font-family="Cairo, sans-serif" font-size="22" font-weight="700" fill="#FFECED" text-anchor="middle">مفكرتي — ملاحظات ذكية</text>
+  <text x="300" y="235" font-family="Tajawal, sans-serif" font-size="14" fill="#DDC0C2" text-anchor="middle">حفظ وتنظيم الروابط والمهام والأفكار بسهولة</text>
+</svg>

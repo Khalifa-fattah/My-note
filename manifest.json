@@ -1,0 +1,16 @@
+{
+  "name": "مفكرتي — ملاحظاتك الشخصية كمحادثة",
+  "short_name": "مفكرتي",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#1B1112",
+  "theme_color": "#7A1F38",
+  "icons": [
+    {
+      "src": "images/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
